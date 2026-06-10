@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'搜索: ' + ${keyword} + ' - Konosuba'"></title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        header {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-family: 'Press Start 2P', cursive;
+            color: #1E90FF;
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #666;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover {
+            color: #007bff;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .user-name {
+            color: #333;
+            font-weight: 500;
+        }
+        .logout-form {
+            display: inline;
+        }
+        .logout-btn {
+            padding: 0.5rem 1rem;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        .content-wrapper {
+            background: white;
+            border-radius: 8px;
+            padding: 2.5rem;
+            margin: 2rem 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .page-title {
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #007bff;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            color: #007bff;
+            text-decoration: none;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .article-card {
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.3s;
+        }
+        .article-card:hover {
+            background-color: #f8f9fa;
+        }
+        .article-card:last-child {
+            border-bottom: none;
+        }
+        .article-title {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .article-title a {
+            color: #333;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        .article-title a:hover {
+            color: #007bff;
+        }
+        .article-meta {
+            color: #999;
+            font-size: 0.875rem;
+            margin-bottom: 0.75rem;
+        }
+        .article-summary {
+            color: #666;
+            line-height: 1.6;
+        }
+        .no-results {
+            text-align: center;
+            color: #999;
+            padding: 3rem 0;
+        }
+        footer {
+            background: #333;
+            color: #fff;
+            padding: 2rem 0;
+            text-align: center;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 2rem;
+        }
+        .pagination a, .pagination span {
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid #eee;
+            text-decoration: none;
+            color: #666;
+            border-radius: 4px;
+        }
+        .pagination .active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <a href="/" class="logo">Konosuba</a>
+                <ul class="nav-links">
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/about">关于</a></li>
+                    <li><a href="/links">友链</a></li>
+                    <li th:if="${principal != null}">
+                        <a href="/user/profile" style="color: #007bff;">个人中心</a>
+                    </li>
+                    <li th:if="${principal != null and isAdmin}">
+                        <a href="/admin/dashboard">后台管理</a>
+                    </li>
+                    <li th:if="${principal == null}">
+                        <a href="/login">登录</a>
+                    </li>
+                    <li th:if="${principal == null}">
+                        <a href="/register">注册</a>
+                    </li>
+                    <li th:if="${principal != null}">
+                        <div class="user-info">
+                            <span class="user-name" th:text="${principal.username}"></span>
+                            <form th:action="@{/logout}" method="post" class="logout-form">
+                                <button type="submit" class="logout-btn">退出</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="/" class="back-link">&larr; 返回首页</a>
+
+        <div class="content-wrapper">
+            <h1 class="page-title">搜索结果: <span th:text="${keyword}"></span></h1>
+
+            <div th:if="${articles != null && !articles.isEmpty()}">
+                <div class="article-card" th:each="article : ${articles.content}">
+                    <h2 class="article-title">
+                        <a th:href="@{/article/{slug}(slug=${article.slug})}" th:text="${article.title}"></a>
+                    </h2>
+                    <div class="article-meta">
+                        <span th:text="${#temporals.format(article.publishTime, 'yyyy-MM-dd')}"></span>
+                        · 
+                        <span th:text="${article.viewCount + ' 阅读'}"></span>
+                    </div>
+                    <p class="article-summary" th:text="${article.summary}"></p>
+                </div>
+
+                <div class="pagination" th:if="${articles.totalPages > 1}">
+                    <span th:if="${articles.first}">首页</span>
+                    <a th:unless="${articles.first}" th:href="@{/search(keyword=${keyword}, page=0)}">首页</a>
+                    
+                    <span th:if="${articles.first}">上一页</span>
+                    <a th:unless="${articles.first}" th:href="@{/search(keyword=${keyword}, page=${articles.number - 1})}">上一页</a>
+                    
+                    <span th:each="i : ${#numbers.sequence(0, articles.totalPages - 1)}"
+                          th:if="${i >= articles.number - 2 and i <= articles.number + 2}">
+                        <span th:if="${i == articles.number}" class="active" th:text="${i + 1}"></span>
+                        <a th:unless="${i == articles.number}" 
+                           th:href="@{/search(keyword=${keyword}, page=${i})}" 
+                           th:text="${i + 1}"></a>
+                    </span>
+                    
+                    <span th:if="${articles.last}">下一页</span>
+                    <a th:unless="${articles.last}" th:href="@{/search(keyword=${keyword}, page=${articles.number + 1})}">下一页</a>
+                    
+                    <span th:if="${articles.last}">末页</span>
+                    <a th:unless="${articles.last}" th:href="@{/search(keyword=${keyword}, page=${articles.totalPages - 1})}">末页</a>
+                </div>
+            </div>
+
+            <div th:if="${articles == null || articles.isEmpty()}" class="no-results">
+                <p>没有找到与 "<span th:text="${keyword}"></span>" 相关的文章</p>
+                <p style="margin-top: 1rem;"><a href="/" style="color: #007bff; text-decoration: none;">返回首页继续浏览</a></p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 祝所有人都能拥有美好的每一天</p>
+        </div>
+    </footer>
+</body>
+</html>

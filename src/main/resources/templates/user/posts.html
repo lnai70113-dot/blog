@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的帖子</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        header { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 9999; margin-bottom: 2rem; }
+        nav { max-width: 1000px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1rem 20px; }
+        .logo { font-size: 1.25rem; font-weight: bold; color: #333; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; list-style: none; align-items: center; }
+        .nav-links a { text-decoration: none; color: #666; }
+        .nav-links a:hover { color: #007bff; }
+        .nav-links a.active { color: #007bff; font-weight: 600; }
+        .card { background: white; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .page-title { font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid #007bff; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .stats { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; font-size: 0.9rem; }
+        .stat-item { background: #f0f7ff; border-radius: 6px; padding: 0.75rem 1rem; text-align: center; }
+        .stat-count { font-size: 1.5rem; font-weight: bold; color: #007bff; }
+        .stat-label { color: #666; font-size: 0.8rem; }
+        .btn { padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.875rem; text-decoration: none; display: inline-block; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-warning { background: #ffc107; color: #333; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+        .btn:hover { opacity: 0.85; }
+        .article-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .article-item { border: 1px solid #e0e0e0; border-radius: 6px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; transition: box-shadow 0.2s; }
+        .article-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .article-info { flex: 1; min-width: 0; }
+        .article-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.3rem; color: #333; text-decoration: none; }
+        .article-title:hover { color: #007bff; }
+        .article-meta { font-size: 0.8rem; color: #888; display: flex; gap: 1rem; flex-wrap: wrap; }
+        .article-actions { display: flex; gap: 0.4rem; flex-shrink: 0; margin-left: 1rem; }
+        .article-actions form { display: inline; }
+        .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.75rem; font-weight: 500; }
+        .badge-published { background: #e8f5e9; color: #388e3c; }
+        .badge-draft { background: #fff3e0; color: #f57c00; }
+        .badge-top { background: #fce4ec; color: #c62828; }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #888; }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .alert { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; font-size: 0.9rem; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .pagination { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.5rem; }
+        .pagination a, .pagination span { padding: 0.4rem 0.8rem; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #333; font-size: 0.85rem; }
+        .pagination .current { background: #007bff; color: white; border-color: #007bff; }
+        .notif-badge {
+            position: absolute; top: -6px; right: -12px;
+            background: #dc3545; color: white; font-size: 0.65rem;
+            min-width: 16px; height: 16px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0 3px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="/" class="logo">Konosuba</a>
+            <ul class="nav-links">
+                <li><a href="/notifications" style="position:relative;">通知
+                    <span th:if="${unreadCount != null and unreadCount > 0}" class="notif-badge"
+                          th:text="${unreadDisplay}"></span></a></li>
+                <li><a href="/">首页</a></li>
+                <li><a href="/posts" class="active">我的帖子</a></li>
+                <li><a href="/drafts">草稿箱 <span th:if="${draftCount > 0}" style="background:#ffc107;color:#333;padding:0.1rem 0.4rem;border-radius:10px;font-size:0.75rem;" th:text="${draftCount}"></span></a></li>
+                <li><a href="/posts/new">写文章</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" style="background:none;border:none;color:#666;cursor:pointer;font-size:1rem;">退出</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="card">
+            <div class="toolbar">
+                <h1 class="page-title" style="border:none;margin:0;padding:0;">📋 我的帖子</h1>
+                <a href="/posts/new" class="btn btn-primary">+ 新建帖子</a>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-count" th:text="${articles != null ? articles.totalElements : 0}"></div>
+                    <div class="stat-label">全部帖子</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-count" th:text="${draftCount}"></div>
+                    <div class="stat-label">草稿箱</div>
+                </div>
+            </div>
+
+            <div th:if="${articles != null && !articles.isEmpty()}">
+                <div class="article-list">
+                    <div th:each="article : ${articles}" class="article-item">
+                        <div class="article-info">
+                            <div>
+                                <span th:if="${article.isTop}" class="badge badge-top">置顶</span>
+                                <span th:if="${article.status.name() == 'PUBLISHED'}" class="badge badge-published">已发布</span>
+                                <span th:if="${article.status.name() == 'DRAFT'}" class="badge badge-draft">草稿</span>
+                                <a th:href="@{/article/{slug}(slug=${article.slug})}" class="article-title" th:text="${article.title}"></a>
+                            </div>
+                            <div class="article-meta">
+                                <span th:if="${article.category != null}">📂 <span th:text="${article.category.name}"></span></span>
+                                <span>👁️ <span th:text="${article.viewCount}"></span> 次浏览</span>
+                                <span>❤️ <span th:text="${article.likeCount}"></span> 个赞</span>
+                                <span th:if="${article.publishTime != null}">📅 <span th:text="${#temporals.format(article.publishTime, 'yyyy-MM-dd HH:mm')}"></span></span>
+                                <span th:if="${article.publishTime == null}">📅 <span th:text="${#temporals.format(article.updateTime, 'yyyy-MM-dd HH:mm')}"></span></span>
+                            </div>
+                        </div>
+                        <div class="article-actions">
+                            <a th:href="@{/article/{slug}(slug=${article.slug})}" class="btn btn-secondary btn-sm" th:if="${article.status.name() == 'PUBLISHED'}">查看</a>
+                            <a th:href="@{/posts/edit/{id}(id=${article.id})}" class="btn btn-primary btn-sm">编辑</a>
+                            <form th:action="@{/posts/save-as-draft/{id}(id=${article.id})}" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-warning btn-sm">另存为草稿</button>
+                            </form>
+                            <form th:action="@{/posts/delete/{id}(id=${article.id})}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('确定要删除此帖子吗？此操作不可恢复。');">
+                                <button type="submit" class="btn btn-danger btn-sm">删除</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${articles.totalPages > 1}" class="pagination">
+                    <a th:if="${!articles.first}" th:href="@{/posts(page=${articles.number - 1})}">&laquo; 上一页</a>
+                    <span class="current" th:text="${articles.number + 1}"></span>
+                    <a th:if="${!articles.last}" th:href="@{/posts(page=${articles.number + 1})}">下一页 &raquo;</a>
+                </div>
+            </div>
+
+            <div th:if="${articles == null || articles.isEmpty()}" class="empty-state">
+                <div class="icon">📄</div>
+                <p>还没有发布任何帖子</p>
+                <a href="/posts/new" class="btn btn-primary" style="margin-top:1rem;">开始写作</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${article.title} + ' - Konosuba'"></title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        header {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-family: 'Press Start 2P', cursive;
+            color: #1E90FF;
+            text-decoration: none;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #666;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover {
+            color: #007bff;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .user-name {
+            color: #333;
+            font-weight: 500;
+        }
+        .logout-form {
+            display: inline;
+        }
+        .logout-btn {
+            padding: 0.5rem 1rem;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        .article-wrapper {
+            background: white;
+            border-radius: 8px;
+            padding: 2.5rem;
+            margin: 2rem 0 2rem 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .article-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        .article-title {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        .article-meta {
+            color: #999;
+            font-size: 0.875rem;
+        }
+        .article-content {
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+        .article-content h1, .article-content h2, .article-content h3 {
+            margin: 1.5rem 0 1rem 0;
+        }
+        .article-content p {
+            margin-bottom: 1rem;
+        }
+        .article-content pre {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+        .article-content code {
+            background: #f0f0f0;
+            padding: 0.125rem 0.375rem;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        .article-footer {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #eee;
+            background: transparent;
+        }
+        .tag-list {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tag {
+            display: inline-block;
+            padding: 0.4rem 1rem;
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            color: #495057;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .tag:hover {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            padding: 0.5rem 1rem;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+        .back-btn:hover {
+            background: #0056b3;
+        }
+        .comments-section {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid #eee;
+        }
+        .comments-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .comment-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        .comment-author {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        .comment-date {
+            font-size: 0.875rem;
+            color: #999;
+        }
+        .comment-content {
+            margin-top: 0.5rem;
+            line-height: 1.6;
+        }
+        .comment-form {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .comment-form h3 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .submit-btn {
+            padding: 0.75rem 1.5rem;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+        .submit-btn:hover {
+            background: #0056b3;
+        }
+        .login-hint {
+            color: #666;
+            font-size: 0.875rem;
+        }
+        .login-hint a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .login-hint a:hover {
+            text-decoration: underline;
+        }
+        footer {
+            background: #333;
+            color: #fff;
+            padding: 2rem 0;
+            text-align: center;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding: 0;
+            background: transparent;
+        }
+        .action-btn {
+            padding: 0.6rem 1.2rem;
+            background: white;
+            color: #495057;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .action-btn:hover {
+            background: #f8f9fa;
+            border-color: #adb5bd;
+            color: #212529;
+        }
+        .action-btn.like {
+            background: white;
+            color: #dc3545;
+            border-color: #dc3545;
+        }
+        .action-btn.like:hover {
+            background: #dc3545;
+            color: white;
+        }
+        .action-btn.liked {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        .notif-badge {
+            position: absolute; top: -6px; right: -12px;
+            background: #dc3545; color: white; font-size: 0.65rem;
+            min-width: 16px; height: 16px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0 3px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav>
+                <a href="/" class="logo">Konosuba</a>
+                <ul class="nav-links">
+                    <li><a href="/">首页</a></li>
+                    <li><a href="/about">关于</a></li>
+                    <li><a href="/links">友链</a></li>
+                    <li th:if="${principal != null}">
+                        <a href="/notifications" style="position:relative;">
+                            通知
+                            <span th:if="${unreadCount != null and unreadCount > 0}" class="notif-badge"
+                                  th:text="${unreadDisplay}"></span>
+                        </a>
+                    </li>
+                    <li th:if="${principal != null}">
+                        <a href="/posts">我的帖子</a>
+                    </li>
+                    <li th:if="${principal != null}">
+                        <a href="/drafts">草稿箱</a>
+                    </li>
+                    <li th:if="${principal != null}">
+                        <a href="/user/profile" style="color: #007bff;">个人中心</a>
+                    </li>
+                    <li th:if="${principal != null and isAdmin}">
+                        <a href="/admin/dashboard">后台管理</a>
+                    </li>
+                    <li th:if="${principal == null}">
+                        <a href="/login">登录</a>
+                    </li>
+                    <li th:if="${principal == null}">
+                        <a href="/register">注册</a>
+                    </li>
+                    <li th:if="${principal != null}">
+                        <div class="user-info">
+                            <span class="user-name" th:text="${principal.username}"></span>
+                            <form th:action="@{/logout}" method="post" class="logout-form">
+                                <button type="submit" class="logout-btn">退出</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="/" class="back-btn">&larr; 返回首页</a>
+
+        <article class="article-wrapper">
+            <header class="article-header">
+                <h1 class="article-title" th:text="${article.title}"></h1>
+                <div class="article-meta">
+                    <span th:text="${#temporals.format(article.publishTime, 'yyyy年MM月dd日')}"></span>
+                    · 
+                    <span th:text="${article.viewCount + ' 阅读'}"></span>
+                    · 
+                    <span th:text="${article.likeCount + ' 点赞'}"></span>
+                    <span th:if="${article.category != null}">
+                        · 
+                        <a th:href="@{/category/{slug}(slug=${article.category.slug})}" 
+                           th:text="${article.category.name}"
+                           style="color: #007bff; text-decoration: none;"></a>
+                    </span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <div th:utext="${article.htmlContent}"></div>
+            </div>
+
+            <footer class="article-footer">
+                <div th:if="${article.tags != null and !article.tags.isEmpty()}" class="tag-list">
+                    <span>标签：</span>
+                    <a th:each="tag : ${article.tags}" 
+                       th:href="@{/tag/{slug}(slug=${tag.slug})}" 
+                       class="tag"
+                       th:text="${tag.name}"></a>
+                </div>
+
+                <div class="actions">
+                    <button th:if="${principal != null}" id="likeBtn" th:class="${liked ? 'action-btn like liked' : 'action-btn like'}"
+                            th:attr="data-slug=${article.slug}"
+                            onclick="toggleLike(this)">
+                        <span id="likeIcon" th:text="${liked ? '❤️' : '🤍'}"></span>
+                        <span id="likeText" th:text="${liked ? '取消点赞' : '点赞'}"></span> 
+                        (<span id="likeCount" th:text="${article.likeCount}"></span>)
+                    </button>
+                    <button th:if="${principal == null}" class="action-btn like" disabled>
+                        🤍 点赞 (<span th:text="${article.likeCount}"></span>)
+                    </button>
+                </div>
+            </footer>
+        </article>
+
+        <section class="comments-section">
+            <h2 class="comments-title">评论</h2>
+            <div th:if="${comments != null and !comments.isEmpty()}">
+                <div class="comment-item" th:each="comment : ${comments}">
+                    <div class="comment-author">
+                        <span th:text="${comment.user != null ? comment.user.nickname : comment.guestName}"></span>
+                        <span class="comment-date" th:text="${#temporals.format(comment.createTime, 'yyyy-MM-dd HH:mm')}"></span>
+                    </div>
+                    <div class="comment-content" th:text="${comment.content}"></div>
+                </div>
+            </div>
+            <div th:if="${comments == null or comments.isEmpty()}">
+                <p style="color: #999;">暂无评论，快来抢沙发吧！</p>
+            </div>
+
+            <div class="comment-form">
+                <h3>发表评论</h3>
+                <p class="login-hint" th:if="${principal == null}">
+                    请先 <a href="/login">登录</a> 或 <a href="/register">注册</a> 后发表评论
+                </p>
+                <form th:if="${principal != null}" th:action="@{/article/{slug}/comment(slug=${article.slug})}" method="post">
+                    <div class="form-group">
+                        <label>评论内容</label>
+                        <textarea name="content" placeholder="写下你的评论..." required></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">发表评论</button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 祝所有人都能拥有美好的每一天</p>
+        </div>
+    </footer>
+
+    <script th:if="${principal != null}">
+        async function toggleLike(btn) {
+            const icon = document.getElementById('likeIcon');
+            const text = document.getElementById('likeText');
+            const count = document.getElementById('likeCount');
+            const slug = btn.getAttribute('data-slug');
+
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+
+            try {
+                const response = await fetch('/article/' + slug + '/like', { method: 'POST' });
+                const result = await response.json();
+
+                if (result.redirect) {
+                    window.location.href = result.redirect;
+                    return;
+                }
+
+                if (result.success) {
+                    count.textContent = result.likeCount;
+                    if (result.liked) {
+                        icon.textContent = '❤️';
+                        text.textContent = '取消点赞';
+                        btn.classList.add('liked');
+                    } else {
+                        icon.textContent = '🤍';
+                        text.textContent = '点赞';
+                        btn.classList.remove('liked');
+                    }
+                }
+            } catch (err) {
+                console.error('点赞失败:', err);
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${article != null && article.id != null ? '编辑文章' : '新建文章'}">文章编辑</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+        header { background: #2c3e50; color: white; padding: 1rem 0; z-index: 9999; position: relative; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: white; text-decoration: none; }
+        .header-actions a { color: white; text-decoration: none; margin-left: 1.5rem; }
+        .admin-layout { display: flex; }
+        .sidebar { width: 250px; background: #34495e; min-height: calc(100vh - 65px); padding: 1.5rem 0; }
+        .sidebar-nav { list-style: none; }
+        .sidebar-nav li a { display: block; padding: 1rem 2rem; color: #bdc3c7; text-decoration: none; transition: all 0.3s; }
+        .sidebar-nav li a:hover, .sidebar-nav li a.active { background: #2c3e50; color: white; }
+        .main-content { flex: 1; padding: 2rem; }
+        .card { background: white; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .section-title { font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid #007bff; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #333; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem;
+        }
+        .form-group textarea { min-height: 300px; font-family: 'Courier New', monospace; resize: vertical; }
+        .btn-group { margin-top: 1.5rem; display: flex; gap: 1rem; }
+        .btn { padding: 0.75rem 1.5rem; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; text-decoration: none; display: inline-block; }
+        .btn-secondary { background: #6c757d; }
+        .btn-success { background: #28a745; }
+        .btn:hover { opacity: 0.9; }
+        .back-link { display: inline-block; margin-bottom: 1.5rem; color: #007bff; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+        .checkbox-group { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .checkbox-group input { width: auto; }
+        .tags-container { display: flex; flex-wrap: wrap; gap: 1rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="/admin/dashboard" class="logo">博客后台</a>
+            <div class="header-actions">
+                <a href="/">返回前台</a>
+                <form th:action="@{/logout}" method="post" style="display: inline;">
+                    <button type="submit" style="background: none; border: none; color: white; cursor: pointer; font-size: 1rem; margin-left: 1.5rem;">退出登录</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside class="sidebar">
+            <ul class="sidebar-nav">
+                <li><a href="/admin/dashboard">仪表盘</a></li>
+                <li><a href="/admin/articles" class="active">文章管理</a></li>
+                <li><a href="/admin/comments">评论管理</a></li>
+                <li><a href="/admin/categories">分类管理</a></li>
+                <li><a href="/admin/tags">标签管理</a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <a href="/admin/articles" class="back-link">&larr; 返回文章列表</a>
+            <div class="card">
+                <h1 class="section-title" th:text="${article != null && article.id != null ? '编辑文章' : '新建文章'}"></h1>
+                
+                <form th:action="@{/admin/articles/save}" method="post">
+                    <input type="hidden" name="id" th:if="${article != null && article.id != null}" th:value="${article.id}" />
+                    
+                    <div class="form-group">
+                        <label for="title">文章标题 *</label>
+                        <input type="text" id="title" name="title" th:value="${article != null ? article.title : ''}" placeholder="请输入文章标题" required />
+                    </div>
+
+                    <div class="form-group" th:if="${article != null && article.id != null && article.author != null}">
+                        <label>作者</label>
+                        <input type="text" th:value="${article.author.nickname}" readonly style="background:#f5f5f5;color:#666;" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="slug">Slug（留空自动生成）</label>
+                        <input type="text" id="slug" name="slug" th:value="${article != null ? article.slug : ''}" placeholder="请输入文章Slug" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="summary">文章摘要</label>
+                        <textarea id="summary" name="summary" placeholder="请输入文章摘要（可选）" rows="3" th:text="${article != null ? article.summary : ''}"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="content">文章内容（Markdown）*</label>
+                        <textarea id="content" name="content" placeholder="请输入文章内容（支持Markdown格式）" required th:text="${article != null ? article.content : ''}"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categoryId">分类</label>
+                        <select id="categoryId" name="categoryId">
+                            <option value="">未分类</option>
+                            <option th:each="cat : ${categories}" 
+                                    th:value="${cat.id}" 
+                                    th:text="${cat.name}"
+                                    th:selected="${article != null && article.category != null && article.category.id == cat.id}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>标签</label>
+                        <div class="tags-container">
+                            <div th:each="tag : ${tags}" class="checkbox-group">
+                                <input type="checkbox" 
+                                       name="tagIds" 
+                                       th:value="${tag.id}" 
+                                       th:id="'tag-' + ${tag.id}"
+                                       th:checked="${article != null && article.tags != null && #lists.contains(article.tags.![id], tag.id)}" />
+                                <label th:for="'tag-' + ${tag.id}" th:text="${tag.name}" style="margin:0; font-weight:normal;"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">状态</label>
+                        <select id="status" name="status">
+                            <option value="DRAFT" th:selected="${article != null && article.status == 'DRAFT'}">草稿</option>
+                            <option value="PUBLISHED" th:selected="${article != null && article.status == 'PUBLISHED'}">已发布</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="isTop" name="isTop" th:checked="${article != null && article.isTop}" />
+                            <label for="isTop" style="margin:0; font-weight:normal;">置顶</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="allowComment" name="allowComment" th:checked="${article == null || article.allowComment}" />
+                            <label for="allowComment" style="margin:0; font-weight:normal;">允许评论</label>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button type="submit" class="btn btn-success">保存文章</button>
+                        <a href="/admin/articles" class="btn btn-secondary">取消</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

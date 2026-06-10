@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:switch="${editMode}">
+        <th:block th:case="'new'">新建帖子</th:block>
+        <th:block th:case="'draft'">编辑草稿</th:block>
+        <th:block th:case="'edit'">编辑帖子</th:block>
+    </title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        header { background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 9999; margin-bottom: 2rem; }
+        nav { max-width: 1000px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1rem 20px; }
+        .logo { font-size: 1.25rem; font-weight: bold; color: #333; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; list-style: none; align-items: center; }
+        .nav-links a { text-decoration: none; color: #666; }
+        .nav-links a:hover { color: #007bff; }
+        .card { background: white; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .page-title { font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid #007bff; }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label { display: block; margin-bottom: 0.4rem; font-weight: 500; font-size: 0.9rem; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 0.65rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.95rem;
+        }
+        .form-group textarea { min-height: 350px; font-family: 'Courier New', 'Consolas', monospace; font-size: 0.9rem; line-height: 1.5; resize: vertical; }
+        .form-group textarea#summary { min-height: 80px; font-family: inherit; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .btn-group { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
+        .btn { padding: 0.65rem 1.25rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; text-decoration: none; display: inline-block; font-weight: 500; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: #333; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn:hover { opacity: 0.85; }
+        .back-link { display: inline-block; margin-bottom: 1rem; color: #007bff; text-decoration: none; font-size: 0.9rem; }
+        .back-link:hover { text-decoration: underline; }
+        .checkbox-group { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+        .checkbox-group input { width: auto; }
+        .tags-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+        .autosave-status { font-size: 0.8rem; color: #888; margin-left: auto; padding: 0.5rem 0; }
+        .autosave-status.saved { color: #28a745; }
+        .autosave-status.saving { color: #ffc107; }
+        .autosave-status.error { color: #dc3545; }
+        .alert { padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; font-size: 0.9rem; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .divider { border-top: 1px solid #eee; margin: 1.5rem 0; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .notif-badge {
+            position: absolute; top: -6px; right: -12px;
+            background: #dc3545; color: white; font-size: 0.65rem;
+            min-width: 16px; height: 16px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 0 3px; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="/" class="logo">Konosuba</a>
+            <ul class="nav-links">
+                <li><a href="/notifications" style="position:relative;">通知
+                    <span th:if="${unreadCount != null and unreadCount > 0}" class="notif-badge"
+                          th:text="${unreadDisplay}"></span></a></li>
+                <li><a href="/">首页</a></li>
+                <li><a href="/posts">我的帖子</a></li>
+                <li><a href="/drafts">草稿箱</a></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" style="background:none;border:none;color:#666;cursor:pointer;font-size:1rem;">退出</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="container">
+        <a href="javascript:history.back()" class="back-link">&larr; 返回</a>
+
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div class="card">
+            <div class="toolbar">
+                <h1 class="page-title" style="border:none;margin:0;padding:0;" th:switch="${editMode}">
+                    <th:block th:case="'new'">✏️ 新建帖子</th:block>
+                    <th:block th:case="'draft'">✏️ 编辑草稿</th:block>
+                    <th:block th:case="'edit'">✏️ 编辑帖子</th:block>
+                </h1>
+                <span class="autosave-status" id="autosaveStatus">就绪</span>
+            </div>
+
+            <!-- ========== 草稿保存/发布表单 (草稿模式) ========== -->
+            <form th:if="${editMode == 'new' || editMode == 'draft'}"
+                  id="editorForm"
+                  th:action="@{/drafts/save}" method="post">
+                <input type="hidden" name="draftId" th:if="${draft != null}" th:value="${draft.id}" />
+                <input type="hidden" id="editModeField" value="draft" />
+
+                <div class="form-group">
+                    <label for="title">标题 * (1~200字符)</label>
+                    <input type="text" id="title" name="title"
+                           th:value="${draft != null ? draft.title : ''}"
+                           placeholder="请输入帖子标题" maxlength="200" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="editorSlug">Slug (留空自动根据标题生成)</label>
+                    <input type="text" id="editorSlug" name="slug"
+                           th:value="${draft != null ? draft.slug : ''}"
+                           placeholder="自定义URL路径，留空自动生成" />
+                </div>
+
+                <div class="form-group">
+                    <label for="summary">摘要 (留空自动截取正文前200字)</label>
+                    <textarea id="summary" name="summary"
+                              placeholder="帖子摘要，留空自动生成"
+                              th:text="${draft != null ? draft.summary : ''}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="content">正文 * (Markdown)</label>
+                    <textarea id="content" name="content"
+                              placeholder="请输入帖子正文，支持 Markdown 格式"
+                              th:text="${draft != null ? draft.content : ''}"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="categoryId">分类</label>
+                        <select id="categoryId" name="categoryId">
+                            <option value="">未分类</option>
+                            <option th:each="cat : ${categories}"
+                                    th:value="${cat.id}" th:text="${cat.name}"
+                                    th:selected="${draft != null && draft.category != null && draft.category.id == cat.id}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>标签</label>
+                    <div class="tags-grid">
+                        <div th:each="tag : ${tags}" class="checkbox-group">
+                            <input type="checkbox" name="tagIds" th:value="${tag.id}"
+                                   th:id="'tag-' + ${tag.id}"
+                                   th:checked="${draft != null && draft.tags != null && #lists.contains(draft.tags.![id], tag.id)}" />
+                            <label th:for="'tag-' + ${tag.id}" th:text="${tag.name}" style="margin:0;font-weight:normal;"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">💾 保存草稿</button>
+                    <button type="button" class="btn btn-success" onclick="publishDraft()">🚀 发布</button>
+                    <a href="/drafts" class="btn btn-secondary">取消</a>
+                </div>
+                <div style="margin-top:0.5rem;">
+                    <span th:if="${draft != null && draft.linkedArticleId != null}" style="font-size:0.85rem;color:#888;">
+                        📎 此草稿关联已发布文章 #<span th:text="${draft.linkedArticleId}"></span>，发布后将更新该文章
+                    </span>
+                </div>
+            </form>
+
+            <!-- ========== 直接编辑已发布帖子表单 ========== -->
+            <form th:if="${editMode == 'edit'}"
+                  th:action="@{/posts/save}" method="post">
+                <input type="hidden" name="id" th:value="${article.id}" />
+                <input type="hidden" id="editModeField2" value="edit" />
+
+                <div class="form-group">
+                    <label for="title">标题 *</label>
+                    <input type="text" id="title2" name="title"
+                           th:value="${article.title}"
+                           placeholder="请输入帖子标题" maxlength="200" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="editorSlug2">Slug</label>
+                    <input type="text" id="editorSlug2" name="slug"
+                           th:value="${article.slug}"
+                           placeholder="自定义URL路径" />
+                </div>
+
+                <div class="form-group">
+                    <label for="summary">摘要</label>
+                    <textarea id="summary2" name="summary"
+                              placeholder="帖子摘要"
+                              th:text="${article.summary}"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="content">正文 * (Markdown)</label>
+                    <textarea id="content2" name="content"
+                              placeholder="请输入帖子正文"
+                              th:text="${article.content}"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="categoryId2">分类</label>
+                        <select id="categoryId2" name="categoryId">
+                            <option value="">未分类</option>
+                            <option th:each="cat : ${categories}"
+                                    th:value="${cat.id}" th:text="${cat.name}"
+                                    th:selected="${article.category != null && article.category.id == cat.id}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>标签</label>
+                    <div class="tags-grid">
+                        <div th:each="tag : ${tags}" class="checkbox-group">
+                            <input type="checkbox" name="tagIds" th:value="${tag.id}"
+                                   th:id="'tag2-' + ${tag.id}"
+                                   th:checked="${article.tags != null && #lists.contains(article.tags.![id], tag.id)}" />
+                            <label th:for="'tag2-' + ${tag.id}" th:text="${tag.name}" style="margin:0;font-weight:normal;"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">状态</label>
+                    <select id="status" name="status">
+                        <option value="DRAFT" th:selected="${article.status.name() == 'DRAFT'}">草稿</option>
+                        <option value="PUBLISHED" th:selected="${article.status.name() == 'PUBLISHED'}">已发布</option>
+                    </select>
+                </div>
+
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-success">💾 保存</button>
+                    <button type="submit" formaction="#" formmethod="post"
+                            th:formaction="@{/posts/save-as-draft/{id}(id=${article.id})}"
+                            class="btn btn-warning">📝 另存为草稿</button>
+                    <a href="/posts" class="btn btn-secondary">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========== 草稿自动保存 JavaScript ========== -->
+    <script th:if="${editMode == 'new' || editMode == 'draft'}">
+        const autosaveStatus = document.getElementById('autosaveStatus');
+        const autoSaveInterval = 30000; // 30秒自动保存
+        let autoSaveTimer;
+        let isSaving = false;
+
+        function updateStatus(text, cls) {
+            autosaveStatus.textContent = text;
+            autosaveStatus.className = 'autosave-status ' + (cls || '');
+        }
+
+        function getFormData() {
+            const draftId = document.querySelector('input[name="draftId"]');
+            const formData = new FormData();
+            if (draftId) formData.append('draftId', draftId.value);
+            formData.append('title', document.getElementById('title').value || '未命名草稿');
+            formData.append('slug', document.getElementById('editorSlug').value);
+            formData.append('summary', document.getElementById('summary').value);
+            formData.append('content', document.getElementById('content').value);
+
+            const categoryId = document.getElementById('categoryId').value;
+            if (categoryId) formData.append('categoryId', categoryId);
+
+            document.querySelectorAll('input[name="tagIds"]:checked').forEach(cb => {
+                formData.append('tagIds', cb.value);
+            });
+
+            return formData;
+        }
+
+        async function autoSave() {
+            if (isSaving) return;
+            const title = document.getElementById('title').value.trim();
+            const content = document.getElementById('content').value.trim();
+            if (!title && !content) return;
+
+            isSaving = true;
+            updateStatus('⏳ 自动保存中...', 'saving');
+
+            try {
+                const formData = getFormData();
+                const params = new URLSearchParams();
+                for (const [key, value] of formData.entries()) {
+                    params.append(key, value);
+                }
+
+                const response = await fetch('/drafts/autosave', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    updateStatus('✅ ' + result.message, 'saved');
+                    // 更新草稿ID以便后续自动保存指向同一草稿
+                    if (result.draftId) {
+                        let draftIdInput = document.querySelector('input[name="draftId"]');
+                        if (!draftIdInput) {
+                            draftIdInput = document.createElement('input');
+                            draftIdInput.type = 'hidden';
+                            draftIdInput.name = 'draftId';
+                            document.getElementById('editorForm').appendChild(draftIdInput);
+                        }
+                        draftIdInput.value = result.draftId;
+                    }
+                } else {
+                    updateStatus('❌ ' + (result.error || '自动保存失败'), 'error');
+                }
+            } catch (err) {
+                console.error('自动保存失败:', err);
+                updateStatus('❌ 网络错误', 'error');
+            } finally {
+                isSaving = false;
+            }
+        }
+
+        function startAutoSave() {
+            updateStatus('🟢 自动保存就绪（每30秒）', 'saved');
+            autoSaveTimer = setInterval(autoSave, autoSaveInterval);
+        }
+
+        function publishDraft() {
+            if (!confirm('确定要发布此草稿吗？')) return;
+            const draftId = document.querySelector('input[name="draftId"]');
+            if (draftId && draftId.value) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/drafts/publish/' + draftId.value;
+                document.body.appendChild(form);
+                form.submit();
+            } else {
+                // 还没有保存过草稿，先保存再跳转到发布
+                alert('请先保存草稿，然后再发布');
+            }
+        }
+
+        // 页面离开时自动保存
+        window.addEventListener('beforeunload', () => {
+            autoSave();
+        });
+
+        // 启动自动保存
+        startAutoSave();
+
+        // 标题修改时同步更新 title 文本
+        document.getElementById('title').addEventListener('input', function() {
+            document.title = '编辑: ' + (this.value || '新建帖子');
+        });
+    </script>
+</body>
+</html>
